@@ -40,15 +40,17 @@ for (i, pkg) in enumerate(packages)
     print(io, lpad(pkg, maximum(length, packages) + 2))
     println(io, ": ", Int(dist))
 end
-printed = String(take!(io))
-@test printed == """
-    Distance from Test to …
-                  Test: 0
-      InteractiveUtils: 1
-              Markdown: 2
-                Random: 1
-                Base64: 3
-               Logging: 1
-                   SHA: 2
-         Serialization: 1
-    """
+print(String(take!(io)))  # Shown for reference; the exact tree varies by Julia version.
+
+# `Test`'s deeper dependencies shift between Julia versions (e.g. `Markdown`
+# gained `StyledStrings` and `JuliaSyntaxHighlighting`). So check the distances
+# of the packages whose place in the tree is stable.
+dist = Dict(zip(packages, Int.(ds.dists)))
+@test dist["Test"]             == 0
+@test dist["InteractiveUtils"] == 1
+@test dist["Logging"]          == 1
+@test dist["Random"]           == 1
+@test dist["Serialization"]    == 1
+@test dist["Markdown"]         == 2
+@test dist["SHA"]              == 2
+@test dist["Base64"]           == 3

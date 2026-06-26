@@ -42,18 +42,25 @@ using Test
         using Pkg
         deps = Pkg.dependencies()
         @assert "Graphs" in [dep.name for dep in values(deps)] "Please use [activate_standalone.jl]"
-        @test depgraph("Graphs"; jll = false, stdlib = false) == [
-                    "Graphs" => "ArnoldiMethod"
-             "ArnoldiMethod" => "StaticArrays"
-              "StaticArrays" => "StaticArraysCore"
-                    "Graphs" => "Compat"
-                    "Graphs" => "DataStructures"
-            "DataStructures" => "Compat"
+        # The full transitive tree drifts with registry versions (e.g. `Compat`
+        # comes and goes; `StaticArrays` gained `PrecompileTools`). So assert the
+        # stable core edges of Graphs.jl, plus that no jll/stdlib slips through.
+        graph = depgraph("Graphs"; jll = false, stdlib = false)
+        pkgs = unique!(reduce(vcat, [[a, b] for (a, b) in graph]))
+        @test !any(is_jll, pkgs)
+        @test !any(is_in_stdlib, pkgs)
+        for edge in [
+            "Graphs"         => "ArnoldiMethod"
+            "ArnoldiMethod"  => "StaticArrays"
+            "StaticArrays"   => "StaticArraysCore"
+            "Graphs"         => "DataStructures"
             "DataStructures" => "OrderedCollections"
-                    "Graphs" => "Inflate"
-                    "Graphs" => "SimpleTraits"
-              "SimpleTraits" => "MacroTools"
+            "Graphs"         => "Inflate"
+            "Graphs"         => "SimpleTraits"
+            "SimpleTraits"   => "MacroTools"
         ]
+            @test edge in graph
+        end
     end
 
 
