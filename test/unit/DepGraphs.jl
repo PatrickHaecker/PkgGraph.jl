@@ -64,6 +64,38 @@ using Test
     end
 
 
+    if VERSION ≥ v"1.12"  # Workspaces were introduced in Julia 1.12
+        @testset "Workspace" begin
+
+            # A workspace member has no Manifest.toml of its own. The shared
+            # manifest, at the workspace root, is the one to read.
+            root = mktempdir()
+            previous_project = Base.active_project()
+            try
+                Pkg.generate(joinpath(root, "Alpha"), io = devnull)
+                Pkg.generate(joinpath(root, "Beta"), io = devnull)
+                Pkg.generate(joinpath(root, "Gamma"), io = devnull)
+                write(joinpath(root, "Project.toml"), """
+                    [workspace]
+                    projects = ["Alpha", "Beta", "Gamma"]
+                    """)
+                Pkg.activate(joinpath(root, "Alpha"), io = devnull)
+                Pkg.develop(path = joinpath(root, "Beta"), io = devnull)
+                # Adding Gamma to Beta leaves Beta's manifest entry without it,
+                # so Beta's own Project.toml has to be read.
+                Pkg.activate(joinpath(root, "Beta"), io = devnull)
+                Pkg.develop(path = joinpath(root, "Gamma"), io = devnull)
+                Pkg.activate(joinpath(root, "Alpha"), io = devnull)
+
+                @test !isfile(joinpath(root, "Alpha", "Manifest.toml"))
+                @test depgraph("Alpha") == ["Alpha" => "Beta", "Beta" => "Gamma"]
+            finally
+                Base.set_active_project(previous_project)
+            end
+        end
+    end
+
+
     @testset "Graphs.jl export" begin
 
         edges = depgraph("Test")

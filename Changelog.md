@@ -40,7 +40,17 @@ per version: [Added, Changed, Fixed, Removed, Security,
 [unreleased-badge]: https://img.shields.io/badge/Unreleased-orange
 [devlink]: https://github.com/tfiers/PkgGraph.jl#development
 
-_{no changes yet}_
+### Changed
+- Direct dependencies are now listed alphabetically, which changes the order of
+  the edges in the output.
+
+### Fixed
+- `PkgGraph` now works for a package that is a member of a Julia workspace, and
+  so has no `Manifest.toml` of its own: the shared manifest at the workspace
+  root is found (via `Base.project_file_manifest_path`). Requires Julia ≥ 1.12
+  for the workspace case.
+- The dependencies of a `dev`'ed package are now read from its own
+  `Project.toml`, instead of from its manifest entry, which can lag behind.
 
 
 <br>
