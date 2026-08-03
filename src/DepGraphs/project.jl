@@ -31,14 +31,20 @@ direct_deps_from_project(project = active_project()) = begin
         get(proj, "name", nothing) == pkgname && return declared_deps(proj)
         haskey(packages, pkgname) ||
             error("Package `$pkgname` is not in the manifest. Run `Pkg.resolve()`.")
-        entry = only(packages[pkgname])
+        entries = packages[pkgname]
+        length(entries) == 1 ||
+            error("Multiple packages named `$pkgname` in the manifest. Not supported.")
+        entry = only(entries)
         if haskey(entry, "path")
             # A manifest entry's `path` is relative to the manifest, which for
             # a workspace member sits at the workspace root.
             member = joinpath(dirname(manifest), entry["path"], "Project.toml")
             isfile(member) && return declared_deps(TOML.parsefile(member))
         end
-        sort(get(entry, "deps", String[]))
+        # A manifest entry lists its `deps` as names, or as a name => uuid
+        # table when one of those names belongs to more than one package.
+        deps = get(entry, "deps", String[])
+        sort(deps isa AbstractDict ? collect(keys(deps)) : deps)
     end
 end
 
